@@ -3,27 +3,27 @@
 
 
 typedef enum {
-    Json_ID_Null
-    , Json_ID_Number
-    , Json_ID_String
-    , Json_ID_Bool
-    , Json_ID_List
-    , Json_ID_Object
-} Json_ID;
+    Jsn_ID_Null
+    , Jsn_ID_Number
+    , Jsn_ID_String
+    , Jsn_ID_Bool
+    , Jsn_ID_List
+    , Jsn_ID_Object
+} Jsn_ID;
 
 
 #include <stdint.h>
 
 
 typedef struct {
-    Json_ID ID;
+    Jsn_ID ID;
     
     uint32_t start;
     uint32_t end;
 
     int32_t parent;
     int32_t next;
-} Json;
+} Jsn;
 
 
 #include <alloc/alloc.h>
@@ -36,15 +36,15 @@ typedef struct {
 
     size_t capacity;
     size_t size;
-    Json * arr;
-} JsonDoc;
+    Jsn * arr;
+} JsnDoc;
 
 
 typedef enum  {
-    Json_Err_NoError
-    , Json_Err_Allocation
-    , Json_Err_Syntax
-} Json_Err;
+    Jsn_Err_NoError
+    , Jsn_Err_Allocation
+    , Jsn_Err_Syntax
+} Jsn_Err;
 
 
 #include <stdbool.h>
@@ -54,19 +54,19 @@ typedef struct {
     bool is_error;
 
     union {
-        Json_Err error;
-        JsonDoc doc;
+        Jsn_Err error;
+        JsnDoc doc;
     };
-} Eth_JsonDoc;
+} Eth_JsnDoc;
 
 
-Eth_JsonDoc json_doc_deserialize(Alloc * alloc, char * c_str);
+Eth_JsnDoc jsn_doc_deserialize(Alloc * alloc, char * c_str);
 
 
-JsonDoc json_doc_at(JsonDoc *doc, size_t object_index, const char *key);
+JsnDoc jsn_doc_at(JsnDoc *doc, const char *key);
 
 
-void json_doc_finalize(JsonDoc * self);
+void jsn_doc_finalize(JsnDoc * self);
 
 
 #endif

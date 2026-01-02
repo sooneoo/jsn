@@ -5,26 +5,26 @@
 
 
 typedef struct {
-    JsonDoc super;
+    JsnDoc super;
     int32_t sp;
     size_t index;
-} Json_Parser;
+} Jsn_Parser;
 
 
-static inline void json_parser_advance(Json_Parser * parser) {
+static inline void jsn_parser_advance(Jsn_Parser * parser) {
     parser->index ++;
 }
 
 
-static inline int json_parser_char(Json_Parser * parser) {
+static inline int jsn_parser_char(Jsn_Parser * parser) {
     return parser->super.c_str[parser->index];
 }
 
 
-static Json * json_parser_allocate(Json_Parser * parser) {
+static Jsn * jsn_parser_allocate(Jsn_Parser * parser) {
     if(parser->super.size >= parser->super.capacity) {
         parser->super.capacity += 64;
-        Json * arr = resize(parser->super.alloc, parser->super.arr, parser->super.capacity * sizeof(Json));
+        Jsn * arr = resize(parser->super.alloc, parser->super.arr, parser->super.capacity * sizeof(Jsn));
         
         if(arr != NULL) {
             parser->super.arr = arr;
@@ -37,73 +37,73 @@ static Json * json_parser_allocate(Json_Parser * parser) {
 }
 
 
-static inline Json_Err json_parse_string(Json_Parser * parser) {
-    Json * json_str = json_parser_allocate(parser);
+static inline Jsn_Err jsn_parse_string(Jsn_Parser * parser) {
+    Jsn * jsn_str = jsn_parser_allocate(parser);
 
-    if(json_str == NULL) {
-        return Json_Err_Allocation;
+    if(jsn_str == NULL) {
+        return Jsn_Err_Allocation;
     }
     
-    json_parser_advance(parser);
+    jsn_parser_advance(parser);
 
-    *json_str = (Json) {
-        .ID = Json_ID_String
+    *jsn_str = (Jsn) {
+        .ID = Jsn_ID_String
         , .start = parser->index
         , .parent = parser->sp
     };
 
-    while(json_parser_char(parser) != '"' && json_parser_char(parser) != '\0') {
-        if(json_parser_char(parser) == '\\') {
-            json_parser_advance(parser);
+    while(jsn_parser_char(parser) != '"' && jsn_parser_char(parser) != '\0') {
+        if(jsn_parser_char(parser) == '\\') {
+            jsn_parser_advance(parser);
         }
-        json_parser_advance(parser);
+        jsn_parser_advance(parser);
     }
 
-    json_str->end = parser->index;
-    json_str->next = parser->super.size;
+    jsn_str->end = parser->index;
+    jsn_str->next = parser->super.size;
 
-    json_parser_advance(parser);
+    jsn_parser_advance(parser);
 
-    return Json_Err_NoError;
+    return Jsn_Err_NoError;
 }
 
 
-static inline Json_Err json_parse_number(Json_Parser * parser) {
-    Json * json_num = json_parser_allocate(parser);
+static inline Jsn_Err jsn_parse_number(Jsn_Parser * parser) {
+    Jsn * jsn_num = jsn_parser_allocate(parser);
 
-    *json_num = (Json) {
-        .ID = Json_ID_Number
+    *jsn_num = (Jsn) {
+        .ID = Jsn_ID_Number
         , .start = parser->index
         , .parent = parser->sp
     };
 
-    if(json_parser_char(parser) == '+' || json_parser_char(parser) == '-') {
-        json_parser_advance(parser);
+    if(jsn_parser_char(parser) == '+' || jsn_parser_char(parser) == '-') {
+        jsn_parser_advance(parser);
     }
 
-    while((isdigit(json_parser_char(parser))
-            || json_parser_char(parser) == '.' 
-            || tolower(json_parser_char(parser)) == 'e')
-                && json_parser_char(parser) != '\0') {
-        json_parser_advance(parser);
+    while((isdigit(jsn_parser_char(parser))
+            || jsn_parser_char(parser) == '.' 
+            || tolower(jsn_parser_char(parser)) == 'e')
+                && jsn_parser_char(parser) != '\0') {
+        jsn_parser_advance(parser);
     }
 
-    json_num->end = parser->index;
-    json_num->next = parser->super.size;
+    jsn_num->end = parser->index;
+    jsn_num->next = parser->super.size;
 
-    return Json_Err_NoError;
+    return Jsn_Err_NoError;
 }
 
 
 #include <string.h>
 
 
-static inline Json_Err json_parse_keyword(Json_Parser * parser) {
-    Json * json_keyword = json_parser_allocate(parser);
+static inline Jsn_Err jsn_parse_keyword(Jsn_Parser * parser) {
+    Jsn * jsn_keyword = jsn_parser_allocate(parser);
 
     if(strncmp(parser->super.c_str + parser->index, "true", 4) == 0) {
-        *json_keyword = (Json) {
-            .ID = Json_ID_Bool
+        *jsn_keyword = (Jsn) {
+            .ID = Jsn_ID_Bool
             , .start = parser->index
             , .end = parser->index + 4
             , .next = parser->super.size
@@ -111,8 +111,8 @@ static inline Json_Err json_parse_keyword(Json_Parser * parser) {
         };
         parser->index += 4;
     } else if(strncmp(parser->super.c_str + parser->index, "false", 5) == 0) {
-        *json_keyword = (Json) {
-            .ID = Json_ID_Bool
+        *jsn_keyword = (Jsn) {
+            .ID = Jsn_ID_Bool
             , .start = parser->index
             , .end = parser->index + 5
             , .next = parser->super.size
@@ -121,8 +121,8 @@ static inline Json_Err json_parse_keyword(Json_Parser * parser) {
 
         parser->index += 5;
     } else if(strncmp(parser->super.c_str + parser->index, "null", 4) == 0) {
-        *json_keyword = (Json) {
-            .ID = Json_ID_Null
+        *jsn_keyword = (Jsn) {
+            .ID = Jsn_ID_Null
             , .start = parser->index
             , .end = parser->index + 4
             , .next = parser->super.size
@@ -131,17 +131,17 @@ static inline Json_Err json_parse_keyword(Json_Parser * parser) {
 
         parser->index += 4;
     } else {
-        return Json_Err_Syntax;
+        return Jsn_Err_Syntax;
     } 
 
-    return Json_Err_NoError;
+    return Jsn_Err_NoError;
 }
 
 
-static inline void json_parse_struct(Json_Parser * parser, Json_ID ID) {
-    Json * json_list = json_parser_allocate(parser);
+static inline void jsn_parse_struct(Jsn_Parser * parser, Jsn_ID ID) {
+    Jsn * jsn_list = jsn_parser_allocate(parser);
 
-    *json_list = (Json) {
+    *jsn_list = (Jsn) {
         .ID = ID
         , .start = parser->index
         , .parent = parser->sp
@@ -150,39 +150,41 @@ static inline void json_parse_struct(Json_Parser * parser, Json_ID ID) {
     parser->sp = parser->super.size - 1; 
 
     // skip open bracket
-    json_parser_advance(parser);
+    jsn_parser_advance(parser);
 }
 
 
-static Json_Err json_parse(Json_Parser * parser) {
-    Json_Err status = Json_Err_NoError;
+static Jsn_Err jsn_parse(Jsn_Parser * parser) {
+    Jsn_Err status = Jsn_Err_NoError;
 
-    while(json_parser_char(parser) != '\0') {
-        if(isspace(json_parser_char(parser)) 
-                || json_parser_char(parser) == ':' || json_parser_char(parser) == ',') {
-            json_parser_advance(parser);
-        } else if(json_parser_char(parser) == '"') {
-            if((status = json_parse_string(parser)) != Json_Err_NoError) {
+    while(jsn_parser_char(parser) != '\0') {
+        if(isspace(jsn_parser_char(parser)) 
+                || jsn_parser_char(parser) == ':' || jsn_parser_char(parser) == ',') {
+            jsn_parser_advance(parser);
+        } else if(jsn_parser_char(parser) == '"') {
+            if((status = jsn_parse_string(parser)) != Jsn_Err_NoError) {
                 break;
             }
-        } else if(isdigit(json_parser_char(parser)) || json_parser_char(parser) == '-' 
-                || json_parser_char(parser) == '+' || json_parser_char(parser) == 'e') {
-            if((status = json_parse_number(parser)) != Json_Err_NoError) {
+        } else if(isdigit(jsn_parser_char(parser)) || jsn_parser_char(parser) == '-' 
+                || jsn_parser_char(parser) == '+' || jsn_parser_char(parser) == 'e') {
+            if((status = jsn_parse_number(parser)) != Jsn_Err_NoError) {
                 break;
             }
-        } else if(isalpha(json_parser_char(parser))) {
-            if((status = json_parse_keyword(parser)) != Json_Err_NoError) {
+        } else if(isalpha(jsn_parser_char(parser))) {
+            if((status = jsn_parse_keyword(parser)) != Jsn_Err_NoError) {
                 break;
             } 
-        } else if(json_parser_char(parser) == '[') {
-            json_parse_struct(parser, Json_ID_List);
-        } else if(json_parser_char(parser) == '{') {
-            json_parse_struct(parser, Json_ID_Object);
-        } else if(json_parser_char(parser) == ']' || json_parser_char(parser) == '}' ) {
+        } else if(jsn_parser_char(parser) == '[') {
+            jsn_parse_struct(parser, Jsn_ID_List);
+        } else if(jsn_parser_char(parser) == '{') {
+            jsn_parse_struct(parser, Jsn_ID_Object);
+        } else if(jsn_parser_char(parser) == ']' || jsn_parser_char(parser) == '}' ) {
             parser->super.arr[parser->sp].end = parser->index + 1;
-            parser->super.arr[parser->sp].next = parser->super.size - 1;
+            parser->super.arr[parser->sp].next = parser->super.size;
             parser->sp = parser->super.arr[parser->sp].parent;
-            json_parser_advance(parser);
+            jsn_parser_advance(parser);
+        } else { 
+            return Jsn_Err_Syntax; 
         }
     }
 
@@ -190,8 +192,8 @@ static Json_Err json_parse(Json_Parser * parser) {
 }
 
 
-Eth_JsonDoc json_doc_deserialize(Alloc * alloc, char * c_str) {
-    Json_Parser parser = {
+Eth_JsnDoc jsn_doc_deserialize(Alloc * alloc, char * c_str) {
+    Jsn_Parser parser = {
         .super = {
             .alloc = alloc
             , .c_str = c_str
@@ -199,39 +201,63 @@ Eth_JsonDoc json_doc_deserialize(Alloc * alloc, char * c_str) {
         , .sp = -1
     };
 
-    Json_Err err_status;
+    Jsn_Err err_status;
     
-    if((err_status = json_parse(&parser)) == Json_Err_NoError) {
-        return (Eth_JsonDoc) {.is_error = false, .doc = parser.super};
+    if((err_status = jsn_parse(&parser)) == Jsn_Err_NoError) {
+        return (Eth_JsnDoc) {.is_error = false, .doc = parser.super};
     } else {
-        return (Eth_JsonDoc) {.is_error = true, .error = err_status};
+        return (Eth_JsnDoc) {.is_error = true, .error = err_status};
     }
 }
 
 
-JsonDoc json_doc_at(JsonDoc *doc, size_t object_index, const char *key) {
-    if(doc->arr[object_index].ID == Json_ID_Object) {
-        size_t end = doc->arr[object_index].next;
-        size_t key_length = strlen(key);
-
-        for (size_t i = object_index + 1; i < end && i < doc->size; i = doc->arr[i + 1].next) {
-            size_t obj_key_length = doc->arr[i].end - doc->arr[i].start;
-
-            if (obj_key_length == key_length && strncmp(doc->c_str + doc->arr[i].start, key, obj_key_length) == 0) {
-                return (JsonDoc) {
-                    .size = doc->arr[i+1].next - i - 1
-                    , .c_str = doc->c_str + doc->arr[i+1].start
-                    , .arr = &doc->arr[i + 1]
-                };
-            }
+JsnDoc jsn_doc_lookup(JsnDoc *doc, size_t key_length, const char *key) {
+    size_t end = doc->arr[0].next;
+    for (size_t i =  1; i < doc->size; i += 2) {
+        size_t obj_key_length = doc->arr[i].end - doc->arr[i].start;
+        if (obj_key_length == key_length && strncmp(doc->c_str + doc->arr[i].start, key, obj_key_length) == 0) {
+            return (JsnDoc) {
+                .size = doc->arr[i+1].next - i
+                , .c_str = doc->c_str
+                , .arr = &doc->arr[i + 1]
+            };
         }
     }
-
-    return (JsonDoc) {0};
+    
+    return (JsnDoc) {0};
 }
 
 
-void json_doc_finalize(JsonDoc * self) {
+JsnDoc jsn_doc_at(JsnDoc *doc, const char *path) {
+    JsnDoc current = *doc;
+    const char *ptr = path;
+
+    while (*ptr != '\0') {
+        while (*ptr == '/') { 
+            ptr++;
+
+            if (*ptr == '\0') {
+                break;
+            }
+        }
+
+        const char *next_slash = strchr(ptr, '/');
+        size_t key_len = next_slash ? (size_t)(next_slash - ptr) : strlen(ptr);
+
+        current = jsn_doc_lookup(&current, key_len, ptr);
+
+        if (current.arr == NULL) {
+            return (JsnDoc){0};
+        }
+
+        ptr += key_len;
+    }
+
+    return current;
+}
+
+
+void jsn_doc_finalize(JsnDoc * self) {
     if(self != NULL && self->alloc != NULL) {
         delete(self->alloc, self->arr);
     }

@@ -10,7 +10,7 @@ typedef struct {
 
 #define jsn_version() (Jsn_Version) {       \
     .major = 1                              \
-    , .minor = 0                            \
+    , .minor = 1                            \
     , .patch = 0                            \
 }
 
